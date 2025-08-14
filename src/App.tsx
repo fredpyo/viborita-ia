@@ -99,17 +99,17 @@ function Game({ onGameOver }: { onGameOver: (info: GameOver) => void }) {
 
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <div className="bg-[#0e1b0f] rounded-lg p-3 shadow-xl" style={{ width: canvasSize + 24, height: canvasSize + 24 }}>
-        <div className="nokia-screen rounded-md w-full h-full flex items-center justify-center relative">
-          <div className="relative" style={{ width: canvasSize, height: canvasSize }}>
-            <canvas id="snake-canvas" width={canvasSize} height={canvasSize} className="border-2 border-[#0a140a] absolute inset-0" />
-            <div className="absolute top-1 left-1 text-xs">Puntaje: {state.score}</div>
-            <div className="absolute top-1 right-1 text-xs">Vel: {Math.max(1, Math.round(300 / tickMs))}</div>
-            <div className="absolute bottom-1 right-1 text-[10px] opacity-70">Flechas para mover</div>
-            <div className="absolute bottom-1 left-1">
-              <Button className="text-xs" onClick={() => setRunning((v) => !v)}>{running ? 'Pausa' : 'Continuar'}</Button>
-            </div>
+      <div className="bg-[#0e1b0f] rounded-lg p-3 shadow-xl" style={{ width: canvasSize + 24 }}>
+        <div className="nokia-screen rounded-md p-3">
+          <div className="flex items-center justify-between mb-2 text-xs text-[#132413]">
+            <Button className="text-xs" onClick={() => setRunning((v) => !v)}>{running ? 'Pausa' : 'Continuar'}</Button>
+            <div className="font-bold">Puntaje: {state.score}</div>
+            <div>Vel: {Math.max(1, Math.round(300 / tickMs))}</div>
           </div>
+          <div className="flex items-center justify-center">
+            <canvas id="snake-canvas" width={canvasSize} height={canvasSize} className="border-2 border-[#0a140a]" />
+          </div>
+          <div className="mt-2 text-center text-[10px] opacity-70">Flechas para mover</div>
         </div>
       </div>
     </div>
@@ -223,16 +223,16 @@ function Scores({ onBack, onPlayAgain }: { onBack?: () => void; onPlayAgain: () 
   return (
     <div className="w-full h-full flex items-center justify-center">
       <div className="w-[420px] max-w-[95vw] bg-[#0e1b0f] rounded-lg p-4 shadow-xl">
-        <div className="nokia-screen rounded-md p-4">
-          <div className="text-center text-xl font-bold pixel-font mb-3">Puntajes</div>
-          <div className="grid grid-cols-1 gap-1 mb-4">
+        <div className="nokia-screen rounded-md p-5">
+          <div className="text-center text-xl font-bold pixel-font mb-4">Puntajes</div>
+          <div className="grid grid-cols-1 gap-2 mb-5 px-1">
             {scores.length === 0 && (
               <div className="text-center text-sm opacity-70">Sin registros</div>
             )}
             {scores.map((s, i) => (
               <div key={i} className="flex justify-between text-sm">
-                <div className="opacity-80">{i + 1}.</div>
-                <div className="flex-1 px-2 truncate">{s.name}</div>
+                <div className="opacity-80 w-6 text-right">{i + 1}.</div>
+                <div className="flex-1 px-3 truncate">{s.name}</div>
                 <div className="font-semibold">{s.score}</div>
               </div>
             ))}
@@ -294,10 +294,10 @@ export default function App() {
       {screen === 'scores' && (
         <div className="w-full h-full flex items-center justify-center">
           <div className="w-[420px] max-w-[95vw] bg-[#0e1b0f] rounded-lg p-4 shadow-xl">
-            <div className="nokia-screen rounded-md p-4">
-              <div className="text-center text-xl font-bold pixel-font mb-2">Puntajes</div>
+            <div className="nokia-screen rounded-md p-5">
+              <div className="text-center text-xl font-bold pixel-font mb-3">Puntajes</div>
               {lastScore !== null && (
-                <div className="text-center text-sm mb-2">Tu puntaje: <span className="font-bold">{lastScore}</span></div>
+                <div className="text-center text-sm mb-3">Tu puntaje: <span className="font-bold">{lastScore}</span></div>
               )}
               {lastScore !== null && (
                 <GameOverScreen
