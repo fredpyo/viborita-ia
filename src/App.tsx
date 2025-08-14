@@ -407,7 +407,13 @@ export default function App() {
       )}
 
       {screen === ('game-3d' as Screen) && (
-        <Game3D />
+        <Game3D
+          onGameOver={({ score }) => {
+            setLastScore(score)
+            setCurrentVsCpu(false)
+            setScreen('scores')
+          }}
+        />
       )}
     </div>
   )

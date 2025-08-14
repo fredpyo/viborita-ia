@@ -5,7 +5,7 @@ import { Suspense, useMemo, useRef, useState } from 'react'
 const GRID = 20
 const CELL = 0.5
 
-function Snake3D() {
+function Snake3D({ onGameOver }: { onGameOver: (info: { score: number }) => void }) {
   const [snake, setSnake] = useState<Array<{x:number,y:number}>>(() => {
     const c = Math.floor(GRID/2)
     return [{x:c,y:c},{x:c-1,y:c},{x:c-2,y:c}]
@@ -13,16 +13,29 @@ function Snake3D() {
   const dirRef = useRef<{x:number,y:number}>({x:1,y:0})
   const appleRef = useRef<{x:number,y:number}>({x:Math.floor(Math.random()*GRID),y:Math.floor(Math.random()*GRID)})
   const accRef = useRef(0)
+  const runningRef = useRef(true)
+  const scoreRef = useRef(0)
 
   useFrame((_, delta) => {
+    if (!runningRef.current) return
     accRef.current += delta
     if (accRef.current < 0.14) return
     accRef.current = 0
     setSnake(prev => {
       const head = prev[0]
       const next = { x: head.x + dirRef.current.x, y: head.y + dirRef.current.y }
-      if (next.x < 0 || next.y < 0 || next.x >= GRID || next.y >= GRID) return prev
-      if (prev.some(s => s.x===next.x && s.y===next.y)) return prev
+      // wall collision -> end game
+      if (next.x < 0 || next.y < 0 || next.x >= GRID || next.y >= GRID) {
+        runningRef.current = false
+        onGameOver({ score: scoreRef.current })
+        return prev
+      }
+      // self collision -> end game
+      if (prev.some(s => s.x===next.x && s.y===next.y)) {
+        runningRef.current = false
+        onGameOver({ score: scoreRef.current })
+        return prev
+      }
       const out = [next, ...prev]
       if (next.x === appleRef.current.x && next.y === appleRef.current.y) {
         // new apple
@@ -30,6 +43,7 @@ function Snake3D() {
           const p = { x: Math.floor(Math.random()*GRID), y: Math.floor(Math.random()*GRID) }
           if (!out.some(s => s.x===p.x && s.y===p.y)) { appleRef.current = p; break }
         }
+        scoreRef.current += 100
         return out
       }
       out.pop()
@@ -91,7 +105,7 @@ function Snake3D() {
   )
 }
 
-export default function Game3D() {
+export default function Game3D({ onGameOver }: { onGameOver: (info: { score: number }) => void }) {
   return (
     <div className="w-full h-full flex items-center justify-center">
       <div className="w-[720px] h-[520px] max-w-[98vw] bg-[#0e1b0f] rounded-lg p-3 shadow-xl">
@@ -100,7 +114,7 @@ export default function Game3D() {
             <ambientLight intensity={0.8} />
             <directionalLight position={[5, 10, 5]} intensity={1} />
             <Suspense fallback={null}>
-              <Snake3D />
+              <Snake3D onGameOver={onGameOver} />
               <OrbitControls enablePan={false} target={[0,0,0]} />
               <StatsGl />
             </Suspense>
