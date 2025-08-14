@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
-type Screen = 'menu' | 'game' | 'scores'
+type Screen = 'menu' | 'game' | 'game-cpu' | 'scores'
 
 export type HighScore = {
   name: string
@@ -53,7 +53,7 @@ function Button({ children, onClick, className }: { children: React.ReactNode; o
   )
 }
 
-function Menu({ onPlay, onScores }: { onPlay: () => void; onScores: () => void }) {
+function Menu({ onPlay, onPlayCpu, onScores }: { onPlay: () => void; onPlayCpu: () => void; onScores: () => void }) {
   return (
     <div className="w-full h-full flex items-center justify-center">
       <div className="w-[380px] max-w-[92vw] bg-[#0e1b0f] rounded-lg p-4 shadow-xl">
@@ -64,6 +64,7 @@ function Menu({ onPlay, onScores }: { onPlay: () => void; onScores: () => void }
           </div>
           <div className="flex flex-col gap-3">
             <Button onClick={onPlay}>Jugar</Button>
+            <Button onClick={onPlayCpu}>Jugar contra CPU</Button>
             <Button onClick={onScores}>Puntajes</Button>
           </div>
         </div>
@@ -74,20 +75,29 @@ function Menu({ onPlay, onScores }: { onPlay: () => void; onScores: () => void }
 
 type GameOver = { score: number }
 
-function Game({ onGameOver }: { onGameOver: (info: GameOver) => void }) {
+function Game({ onGameOver, vsCpu = false }: { onGameOver: (info: GameOver) => void; vsCpu?: boolean }) {
   const size = 20
   const cell = 16
   const canvasSize = size * cell
 
   const [tickMs, setTickMs] = useState<number>(140)
   const [running, setRunning] = useState<boolean>(true)
+  const [scoreDisplay, setScoreDisplay] = useState<number>(0)
 
   const state = useMemo(() => {
     const start = { x: Math.floor(size / 2), y: Math.floor(size / 2) }
+    const playerSnake = [start, { x: start.x - 1, y: start.y }, { x: start.x - 2, y: start.y }]
+    const cpuStart = { x: size - 3, y: size - 3 }
+    const cpuSnake = vsCpu ? [cpuStart, { x: cpuStart.x + 1, y: cpuStart.y }, { x: cpuStart.x + 2, y: cpuStart.y }] : undefined
+    const apple = randomApple(size, playerSnake, cpuSnake ?? [])
     return {
-      snake: [start, { x: start.x - 1, y: start.y }, { x: start.x - 2, y: start.y }],
+      snake: playerSnake,
       dir: { x: 1, y: 0 },
-      apple: randomEmpty(start, size, [{ x: start.x - 1, y: start.y }, { x: start.x - 2, y: start.y }]),
+      cpuSnake,
+      cpuDir: cpuSnake ? { x: -1, y: 0 } : undefined,
+      cpuGrow: 0,
+      cpuAlive: Boolean(cpuSnake),
+      apple,
       grow: 0,
       score: 0,
     }
@@ -103,7 +113,7 @@ function Game({ onGameOver }: { onGameOver: (info: GameOver) => void }) {
         <div className="nokia-screen rounded-md p-3">
           <div className="flex items-center justify-between mb-2 text-xs text-[#132413]">
             <Button className="text-xs" onClick={() => setRunning((v) => !v)}>{running ? 'Pausa' : 'Continuar'}</Button>
-            <div className="font-bold">Puntaje: {state.score}</div>
+            <div className="font-bold">Puntaje: {scoreDisplay}</div>
             <div>Vel: {Math.max(1, Math.round(300 / tickMs))}</div>
           </div>
           <div className="flex items-center justify-center">
@@ -115,11 +125,10 @@ function Game({ onGameOver }: { onGameOver: (info: GameOver) => void }) {
     </div>
   )
 
-  function randomEmpty(start: { x: number, y: number }, s: number, tail: { x: number, y: number }[]) {
-    // pick any cell not in snake
+  function randomApple(gridSize: number, snakeCells: Array<{x:number,y:number}>, cpuCells: Array<{x:number,y:number}>) {
     while (true) {
-      const p = { x: Math.floor(Math.random() * s), y: Math.floor(Math.random() * s) }
-      if ([start, ...tail].every(seg => seg.x !== p.x || seg.y !== p.y)) return p
+      const p = { x: Math.floor(Math.random() * gridSize), y: Math.floor(Math.random() * gridSize) }
+      if (!snakeCells.some(seg => seg.x === p.x && seg.y === p.y) && !cpuCells.some(seg => seg.x === p.x && seg.y === p.y)) return p
     }
   }
 
@@ -166,6 +175,13 @@ function Game({ onGameOver }: { onGameOver: (info: GameOver) => void }) {
         ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4)
         ctx.fillStyle = '#0a140a'
         ctx.fillRect(st.apple.x * cell, st.apple.y * cell, cell, cell)
+        if (st.cpuSnake && st.cpuAlive) {
+          st.cpuSnake.forEach((seg: any, idx: number) => {
+            const shade = idx === 0 ? '#1a2f6b' : '#274a8a'
+            ctx.fillStyle = shade
+            ctx.fillRect(seg.x * cell, seg.y * cell, cell, cell)
+          })
+        }
         st.snake.forEach((seg: any, idx: number) => {
           const shade = idx === 0 ? '#0a140a' : '#132413'
           ctx.fillStyle = shade
@@ -188,6 +204,15 @@ function Game({ onGameOver }: { onGameOver: (info: GameOver) => void }) {
       function advance() {
         const head = st.snake[0]
         const next = { x: head.x + st.dir.x, y: head.y + st.dir.y }
+        let cpuNext: { x: number, y: number } | null = null
+        if (st.cpuSnake && st.cpuAlive) {
+          const cHead = st.cpuSnake[0]
+          cpuNext = chooseCpuNext(cHead, st.cpuDir!, st.apple)
+          if (!cpuNext || !isSafe(cpuNext)) {
+            st.cpuAlive = false
+            cpuNext = null
+          }
+        }
         if (next.x < 0 || next.y < 0 || next.x >= grid || next.y >= grid) {
           cancelAnimationFrame(raf)
           onEnd({ score: st.score })
@@ -198,18 +223,59 @@ function Game({ onGameOver }: { onGameOver: (info: GameOver) => void }) {
           onEnd({ score: st.score })
           return
         }
+        if (st.cpuSnake && st.cpuAlive && st.cpuSnake.some((s: any) => s.x === next.x && s.y === next.y)) {
+          cancelAnimationFrame(raf)
+          onEnd({ score: st.score })
+          return
+        }
+        if (cpuNext && cpuNext.x === next.x && cpuNext.y === next.y) {
+          cancelAnimationFrame(raf)
+          onEnd({ score: st.score })
+          return
+        }
+        if (cpuNext) {
+          st.cpuSnake!.unshift(cpuNext)
+          st.cpuDir = { x: cpuNext.x - st.cpuSnake![1].x, y: cpuNext.y - st.cpuSnake![1].y }
+          if (st.apple.x === cpuNext.x && st.apple.y === cpuNext.y) {
+            st.cpuGrow = (st.cpuGrow ?? 0) + 1
+            st.apple = randomApple(grid, st.snake, st.cpuSnake!)
+          } else {
+            if (st.cpuGrow && st.cpuGrow > 0) st.cpuGrow -= 1
+            else st.cpuSnake!.pop()
+          }
+        }
         st.snake.unshift(next)
         if (next.x === st.apple.x && next.y === st.apple.y) {
           st.score += 100
+          setScoreDisplay(st.score)
           st.grow += 1
           if (st.score % 300 === 0) setSpeed(Math.max(80, stepMs - 10))
-          while (true) {
-            const p = { x: Math.floor(Math.random() * grid), y: Math.floor(Math.random() * grid) }
-            if (!st.snake.some((s: any) => s.x === p.x && s.y === p.y)) { st.apple = p; break }
-          }
+          st.apple = randomApple(grid, st.snake, st.cpuSnake ?? [])
         }
         if (st.grow > 0) st.grow -= 1
         else st.snake.pop()
+
+        function isSafe(p: { x: number, y: number }) {
+          if (p.x < 0 || p.y < 0 || p.x >= grid || p.y >= grid) return false
+          if (st.snake.some((s: any) => s.x === p.x && s.y === p.y)) return false
+          if (st.cpuSnake && st.cpuAlive && st.cpuSnake.some((s: any) => s.x === p.x && s.y === p.y)) return false
+          return true
+        }
+
+        function chooseCpuNext(cHead: { x: number, y: number }, dir: { x: number, y: number }, apple: { x: number, y: number }) {
+          const prioritized: Array<{ x: number, y: number }> = []
+          const dx = apple.x - cHead.x
+          const dy = apple.y - cHead.y
+          const horiz = dx === 0 ? [] : dx > 0 ? [{ x: 1, y: 0 }] : [{ x: -1, y: 0 }]
+          const vert = dy === 0 ? [] : dy > 0 ? [{ x: 0, y: 1 }] : [{ x: 0, y: -1 }]
+          prioritized.push(...horiz, ...vert, { x: 0, y: 1 }, { x: 0, y: -1 }, { x: 1, y: 0 }, { x: -1, y: 0 })
+          for (const d of prioritized) {
+            if (d.x === -dir.x && d.y === -dir.y) continue
+            const cand = { x: cHead.x + d.x, y: cHead.y + d.y }
+            if (isSafe(cand)) return cand
+          }
+          return null
+        }
       }
 
       raf = requestAnimationFrame(step)
@@ -276,17 +342,33 @@ function GameOverScreen({ score, onSave, onSkip }: { score: number; onSave: (nam
 export default function App() {
   const [screen, setScreen] = useState<Screen>('menu')
   const [lastScore, setLastScore] = useState<number | null>(null)
+  const [currentVsCpu, setCurrentVsCpu] = useState<boolean | null>(null)
   const { add } = useHighScores()
 
   return (
     <div className="w-full h-screen flex items-center justify-center">
       {screen === 'menu' && (
-        <Menu onPlay={() => setScreen('game')} onScores={() => setScreen('scores')} />
+        <Menu
+          onPlay={() => { setCurrentVsCpu(false); setScreen('game') }}
+          onPlayCpu={() => { setCurrentVsCpu(true); setScreen('game-cpu') }}
+          onScores={() => setScreen('scores')}
+        />
       )}
       {screen === 'game' && (
         <Game
           onGameOver={({ score }) => {
             setLastScore(score)
+            setCurrentVsCpu(false)
+            setScreen('scores')
+          }}
+        />
+      )}
+      {screen === 'game-cpu' && (
+        <Game
+          vsCpu
+          onGameOver={({ score }) => {
+            setLastScore(score)
+            setCurrentVsCpu(true)
             setScreen('scores')
           }}
         />
@@ -306,7 +388,17 @@ export default function App() {
                   onSkip={() => setLastScore(null)}
                 />
               )}
-              <Scores onBack={lastScore === null ? () => setScreen('menu') : undefined} onPlayAgain={() => { setLastScore(null); setScreen('game') }} />
+              <Scores
+                onBack={lastScore === null ? () => setScreen('menu') : undefined}
+                onPlayAgain={() => {
+                  setLastScore(null)
+                  if (currentVsCpu) {
+                    setScreen('game-cpu')
+                  } else {
+                    setScreen('game')
+                  }
+                }}
+              />
             </div>
           </div>
         </div>

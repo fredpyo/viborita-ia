@@ -19,6 +19,12 @@ describe('Snake Nokia Retro', () => {
     expect(document.querySelector('#snake-canvas')).toBeInTheDocument()
   })
 
+  test('inicia el modo CPU al presionar Jugar contra CPU', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByText('Jugar contra CPU'))
+    expect(document.querySelector('#snake-canvas')).toBeInTheDocument()
+  })
+
   test('al morir muestra pantalla de puntajes', async () => {
     render(<App />)
     await userEvent.click(screen.getByText('Jugar'))
