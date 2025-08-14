@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import Game3D from './Game3D'
 
 type Screen = 'menu' | 'game' | 'game-cpu' | 'scores'
 
@@ -53,7 +54,7 @@ function Button({ children, onClick, className }: { children: React.ReactNode; o
   )
 }
 
-function Menu({ onPlay, onPlayCpu, onScores }: { onPlay: () => void; onPlayCpu: () => void; onScores: () => void }) {
+function Menu({ onPlay, onPlayCpu, onScores, onPlay3D }: { onPlay: () => void; onPlayCpu: () => void; onScores: () => void; onPlay3D: () => void }) {
   return (
     <div className="w-full h-full flex items-center justify-center">
       <div className="w-[380px] max-w-[92vw] bg-[#0e1b0f] rounded-lg p-4 shadow-xl">
@@ -65,6 +66,7 @@ function Menu({ onPlay, onPlayCpu, onScores }: { onPlay: () => void; onPlayCpu: 
           <div className="flex flex-col gap-3">
             <Button onClick={onPlay}>Jugar</Button>
             <Button onClick={onPlayCpu}>Jugar contra CPU</Button>
+            <Button onClick={onPlay3D}>Jugar en 3D</Button>
             <Button onClick={onScores}>Puntajes</Button>
           </div>
         </div>
@@ -351,6 +353,7 @@ export default function App() {
         <Menu
           onPlay={() => { setCurrentVsCpu(false); setScreen('game') }}
           onPlayCpu={() => { setCurrentVsCpu(true); setScreen('game-cpu') }}
+          onPlay3D={() => setScreen('game-3d' as Screen)}
           onScores={() => setScreen('scores')}
         />
       )}
@@ -402,6 +405,10 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {screen === ('game-3d' as Screen) && (
+        <Game3D />
       )}
     </div>
   )
