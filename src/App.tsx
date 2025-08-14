@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import Game3D from './Game3D'
 
-type Screen = 'menu' | 'game' | 'game-cpu' | 'scores'
+type Screen = 'menu' | 'game' | 'game-cpu' | 'game-3d' | 'scores'
 
 export type HighScore = {
   name: string
@@ -53,18 +54,18 @@ function Button({ children, onClick, className }: { children: React.ReactNode; o
   )
 }
 
-function Menu({ onPlay, onPlayCpu, onScores }: { onPlay: () => void; onPlayCpu: () => void; onScores: () => void }) {
+function Menu({ onPlay, onPlayCpu, onScores, onPlay3D }: { onPlay: () => void; onPlayCpu: () => void; onScores: () => void; onPlay3D: () => void }) {
   return (
     <div className="w-full h-full flex items-center justify-center">
       <div className="w-[380px] max-w-[92vw] bg-[#0e1b0f] rounded-lg p-4 shadow-xl">
         <div className="nokia-screen rounded-md p-6">
           <div className="text-center mb-6">
             <div className="text-3xl font-bold pixel-font tracking-wider">SNAKE</div>
-            <div className="text-xs mt-1">NOKIA 2000</div>
           </div>
           <div className="flex flex-col gap-3">
             <Button onClick={onPlay}>Jugar</Button>
             <Button onClick={onPlayCpu}>Jugar contra CPU</Button>
+            <Button onClick={onPlay3D}>Jugar en 3D</Button>
             <Button onClick={onScores}>Puntajes</Button>
           </div>
         </div>
@@ -351,6 +352,7 @@ export default function App() {
         <Menu
           onPlay={() => { setCurrentVsCpu(false); setScreen('game') }}
           onPlayCpu={() => { setCurrentVsCpu(true); setScreen('game-cpu') }}
+          onPlay3D={() => setScreen('game-3d' as Screen)}
           onScores={() => setScreen('scores')}
         />
       )}
@@ -402,6 +404,16 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {screen === ('game-3d' as Screen) && (
+        <Game3D
+          onGameOver={({ score }) => {
+            setLastScore(score)
+            setCurrentVsCpu(false)
+            setScreen('scores')
+          }}
+        />
       )}
     </div>
   )
