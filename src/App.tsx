@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Game3D from './Game3D'
 
-type Screen = 'menu' | 'game' | 'game-cpu' | 'scores'
+type Screen = 'menu' | 'game' | 'game-cpu' | 'game-3d' | 'scores'
 
 export type HighScore = {
   name: string
@@ -61,7 +61,6 @@ function Menu({ onPlay, onPlayCpu, onScores, onPlay3D }: { onPlay: () => void; o
         <div className="nokia-screen rounded-md p-6">
           <div className="text-center mb-6">
             <div className="text-3xl font-bold pixel-font tracking-wider">SNAKE</div>
-            <div className="text-xs mt-1">NOKIA 2000</div>
           </div>
           <div className="flex flex-col gap-3">
             <Button onClick={onPlay}>Jugar</Button>

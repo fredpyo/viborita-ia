@@ -64,6 +64,23 @@ function Snake3D() {
         <boxGeometry args={[GRID*CELL, 0.05, GRID*CELL]} />
         <meshStandardMaterial color={'#a5d36d'} />
       </mesh>
+      {/* walls */}
+      <mesh position={[0, CELL/2, -(GRID*CELL/2)]}>
+        <boxGeometry args={[GRID*CELL, CELL, CELL/2]} />
+        <meshStandardMaterial color={'#0a140a'} />
+      </mesh>
+      <mesh position={[0, CELL/2, (GRID*CELL/2)]}>
+        <boxGeometry args={[GRID*CELL, CELL, CELL/2]} />
+        <meshStandardMaterial color={'#0a140a'} />
+      </mesh>
+      <mesh position={[-(GRID*CELL/2), CELL/2, 0]}>
+        <boxGeometry args={[CELL/2, CELL, GRID*CELL]} />
+        <meshStandardMaterial color={'#0a140a'} />
+      </mesh>
+      <mesh position={[(GRID*CELL/2), CELL/2, 0]}>
+        <boxGeometry args={[CELL/2, CELL, GRID*CELL]} />
+        <meshStandardMaterial color={'#0a140a'} />
+      </mesh>
       {/* apple */}
       <mesh position={[(appleRef.current.x-GRID/2)*CELL, 0, (appleRef.current.y-GRID/2)*CELL]}>
         <sphereGeometry args={[CELL/2, 16, 16]} />
