@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base layout: full screen dark bezel to enhance the retro feel */
+html, body, #root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background-color: #000000;
+  color: #0a140a;
+}
+
+/* Simple pixel font fallback using monospace */
+.pixel-font {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+/* Nokia "screen" frame */
+.nokia-screen {
+  /* inner green LCD */
+  background-color: #a5d36d;
+  box-shadow: inset 0 0 0 2px rgba(10,20,10,0.7);
+}
